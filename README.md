@@ -15,7 +15,7 @@ An admin creates an event and adds participants (real name, codename, wishlist).
 
 ## Requirements
 
-- PHP 8.2 with `pdo_sqlite` and `mbstring`
+- PHP 8.4 with `pdo_sqlite` and `mbstring`
 - Nginx (or Apache) with the document root set to `public/`
 - A fixed LAN address (this guide uses `http://192.168.5.2:91`, plain HTTP). `production` mode forces HTTPS, so for the public internet use a domain and HTTPS instead (see Notes)
 
@@ -49,7 +49,7 @@ The app is served over plain HTTP at `http://192.168.5.2:91`. Replace the IP wit
 
 ```bash
 sudo apt update
-sudo apt install nginx php8.2-fpm php8.2-sqlite3 php8.2-mbstring
+sudo apt install nginx php8.4-fpm php8.4-sqlite3 php8.4-mbstring
 ```
 
 ### 2. Upload the project
@@ -90,7 +90,7 @@ server {
     location / { try_files $uri $uri/ =404; }
     location ~ \.php$ {
         include snippets/fastcgi-php.conf;
-        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
     }
     location ~ /\.ht { deny all; }
 }

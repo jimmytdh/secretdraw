@@ -17,7 +17,7 @@ An admin creates an event and adds participants (real name, codename, wishlist).
 
 - PHP 8.2 with `pdo_sqlite` and `mbstring`
 - Nginx (or Apache) with the document root set to `public/`
-- HTTPS (the app refuses to serve in production without it)
+- A fixed LAN address (this guide uses `http://192.168.5.2:91`, plain HTTP). `production` mode forces HTTPS, so for the public internet use a domain and HTTPS instead (see Notes)
 
 ## Run locally
 
@@ -41,15 +41,15 @@ Then open http://localhost:8000/admin/login.
 | `bin/` | CLI: `init-db`, `create-admin`, `backup`, `restore`, `check-deploy` |
 | `docs/` | Detailed documentation |
 
-## Deploy to an Nginx server (Ubuntu VPS)
+## Deploy to an Nginx server (Ubuntu, LAN on port 91)
 
-Assumes a domain (for example `draw.example.com`) already points at the server.
+The app is served over plain HTTP at `http://192.168.5.2:91`. Replace the IP with your server's if it differs.
 
 ### 1. Install packages
 
 ```bash
 sudo apt update
-sudo apt install nginx php8.2-fpm php8.2-sqlite3 php8.2-mbstring certbot python3-certbot-nginx
+sudo apt install nginx php8.2-fpm php8.2-sqlite3 php8.2-mbstring
 ```
 
 ### 2. Upload the project
@@ -75,8 +75,8 @@ Nginx ignores `.htaccess`, so the URL rewrites live here. Create `/etc/nginx/sit
 
 ```nginx
 server {
-    listen 80;
-    server_name draw.example.com;
+    listen 91;
+    server_name _;  # reachable at http://192.168.5.2:91
     root /var/www/secret-draw/public;
     index index.php;
 
@@ -96,36 +96,27 @@ server {
 }
 ```
 
-### 5. Environment variables
+### 5. App settings
 
-Set these in the PHP-FPM pool (`/etc/php/8.2/fpm/pool.d/www.conf`). The app reads them with `getenv()`:
+Nginx doesn't pass environment variables to PHP here, so the settings are hardcoded in `config/app.php`. Edit it before uploading:
 
-```ini
-env[APP_ENV] = production
-env[APP_URL] = https://draw.example.com
-env[APP_SECRET] = <64 random hex chars>
+```php
+'env'    => 'development',               // plain HTTP; 'production' forces HTTPS
+'secret' => '<64 random hex chars>',     // php -r "echo bin2hex(random_bytes(32));"
+'url'    => 'http://192.168.5.2:91',     // no trailing slash
 ```
 
-Generate the secret with `php -r "echo bin2hex(random_bytes(32));"`, then restart PHP:
+`url` is used for participant links, so it must be the address people open. With `development`, PHP errors show in the browser (they are also logged to `storage/logs/app.log`). Don't commit the file once it holds the secret.
 
-```bash
-sudo systemctl restart php8.2-fpm
-```
-
-| Variable | Purpose |
-|---|---|
-| `APP_ENV=production` | Hides errors from browsers (still logged to `storage/logs/app.log`) and enforces HTTPS |
-| `APP_URL` | Public base URL, used for the HTTPS redirect and participant links. No trailing slash |
-| `APP_SECRET` | Salts the stored IP hashes |
-| `TRUST_PROXY=1` | Only if behind a reverse proxy that sets `X-Forwarded-Proto` |
-
-### 6. Enable the site and get HTTPS
+### 6. Enable the site and open the port
 
 ```bash
 sudo ln -s /etc/nginx/sites-available/secret-draw /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d draw.example.com
+sudo ufw allow 91/tcp
 ```
+
+Then open http://192.168.5.2:91/admin/login from any device on the network.
 
 ### 7. Create the database and admin
 
@@ -135,14 +126,11 @@ sudo -u www-data php bin/init-db.php
 sudo -u www-data php bin/create-admin.php
 ```
 
-### 8. Pre-launch check
+### 8. Smoke test
 
-```bash
-APP_ENV=production APP_URL=https://draw.example.com APP_SECRET=<same secret> \
-  php bin/check-deploy.php https://draw.example.com
-```
+Log in at `/admin/login`, create an event with two or more participants, generate assignments, open the event and try a participant link on another device. Check `storage/logs/app.log` if anything looks wrong.
 
-Fix every `FAIL` before sharing any links. It checks the PHP version, settings, database permissions, that `storage/` and `config/` are not served, and the HTTPS redirect.
+(`bin/check-deploy.php` is meant for production mode with HTTPS and will report failures in this setup.)
 
 ### 9. Backups
 
@@ -160,6 +148,7 @@ Restore (stop web traffic first): `php bin/restore.php storage/backups/<file>.sq
 
 ## Notes
 
+- Plain HTTP means admin passwords and participant links can be read by anyone on the same network. Fine for a trusted LAN. For the internet, add a domain and certbot, then set `env` to `production` and `url` to the `https://` address.
 - The document root must be `public/`. Never serve the project root: it would expose the SQLite database and config.
 - The CSP is strict (`default-src 'self'`): no inline scripts or styles. Add UI behaviour in `public/assets/app.js`.
 - Rate limiting is per client IP; behind a proxy without `TRUST_PROXY`, all visitors share one IP.

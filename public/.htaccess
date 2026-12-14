@@ -1,0 +1,11 @@
+# Maps clean admin URLs to files (see docs/API_DOCUMENTATION.md):
+#   /admin/login                       -> admin/login.php
+#   /admin/events/12/participants      -> admin/event-participants.php?id=12
+#   /admin/participants/7/delete       -> admin/participant-delete.php?id=7
+RewriteEngine On
+RewriteRule ^admin/events/(\d+)/export\.csv$ admin/event-export.php?id=$1 [L,QSA]
+RewriteRule ^admin/events/(\d+)/([a-z-]+)$ admin/event-$2.php?id=$1 [L,QSA]
+RewriteRule ^admin/participants/(\d+)/([a-z-]+)$ admin/participant-$2.php?id=$1 [L,QSA]
+RewriteRule ^admin/([a-z-]+)$ admin/$1.php [L]
+RewriteRule ^draw/([^/]+)/reveal$ draw-reveal.php?token=$1 [L,QSA]
+RewriteRule ^draw/([^/]+)$ draw.php?token=$1 [L,QSA]

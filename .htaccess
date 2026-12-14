@@ -1,0 +1,6 @@
+# Shared-hosting entry point: upload the whole project into htdocs/ (or public_html/).
+# Everything is served from public/, so storage/, config/, includes/ ... can never be reached by URL.
+Options -Indexes
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/public/
+RewriteRule ^(.*)$ public/$1 [L]

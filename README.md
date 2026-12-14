@@ -16,8 +16,7 @@ An admin creates an event and adds participants (real name, codename, wishlist).
 ## Requirements
 
 - PHP 8.4 with `pdo_sqlite` and `mbstring`
-- Nginx (or Apache) with the document root set to `public/`
-- A fixed LAN address (this guide uses `http://192.168.5.2:91`, plain HTTP). `production` mode forces HTTPS, so for the public internet use a domain and HTTPS instead (see Notes)
+- Apache with `mod_rewrite` (most shared hosts) or Nginx
 
 ## Run locally
 
@@ -41,44 +40,35 @@ Then open http://localhost:8000/admin/login.
 | `bin/` | CLI: `init-db`, `create-admin`, `backup`, `restore`, `check-deploy` |
 | `docs/` | Detailed documentation |
 
-## Deploy to an Nginx server (Ubuntu, LAN on port 91)
+## Deploy to free shared hosting (InfinityFree and similar)
 
-The app is served over plain HTTP at `http://192.168.5.2:91`. Replace the IP with your server's if it differs.
+No command line needed. Works on Apache hosts with PHP 8.2+ and the `pdo_sqlite` extension.
 
-### 1. Install packages
+1. **Make the upload package.** `secret-draw-upload.zip` (next to this folder) already leaves out tests, docs and your local database.
+2. **Upload.** Unzip it and upload everything, including the hidden `.htaccess` files, into the site's `htdocs/` (or `public_html/`) folder with FTP or the host's File Manager. Do not upload only `public/`: the root `.htaccess` serves the site from `public/` and keeps `storage/`, `config/` and `includes/` unreachable.
+3. **Check the host has SQLite.** Open `https://your-site/setup.php`. If it says `pdo_sqlite` is missing, choose a different host.
+4. **Run setup.** On the setup page, create the admin username and a password of 12+ characters. It creates the database, saves the settings (random secret, your site URL, HTTPS if available) in `config/local.php`, and deletes itself. If it can't delete itself, delete `setup.php` yourself. Do this straight away: whoever opens the page first creates the admin.
+5. **Sign in** at `/admin/login`.
 
-```bash
-sudo apt update
-sudo apt install nginx php8.4-fpm php8.4-sqlite3 php8.4-mbstring
-```
+If setup says the database can't be written, make the `storage/` folder writable (permissions 755 or 775) in the File Manager.
 
-### 2. Upload the project
+Download `storage/secret-draw.sqlite` over FTP now and then as a backup. Free hosts do not back up for you.
 
-Copy it to `/var/www/secret-draw`, leaving out tests, docs and your local database:
+## Deploy to your own Nginx server (Ubuntu VPS or LAN)
 
-```bash
-rsync -av --exclude tests --exclude docs --exclude 'storage/*.sqlite' ./ user@server:/var/www/secret-draw/
-```
+Use this when you control the server.
 
-### 3. Permissions
-
-Only `storage/` needs to be writable:
-
-```bash
-sudo chown -R www-data:www-data /var/www/secret-draw/storage
-sudo chmod -R u+rwX /var/www/secret-draw/storage
-```
-
-### 4. Nginx site
-
-Nginx ignores `.htaccess`, so the URL rewrites live here. Create `/etc/nginx/sites-available/secret-draw`:
+1. Install: `sudo apt install nginx php8.4-fpm php8.4-sqlite3 php8.4-mbstring`
+2. Copy the project to `/var/www/secretdraw`, then `sudo chown -R www-data:www-data storage`.
+3. Nginx ignores `.htaccess`, so put the rewrites in the site config (`/etc/nginx/sites-available/secret-draw`), with the document root set to `public/`:
 
 ```nginx
 server {
-    listen 91;
-    server_name _;  # reachable at http://192.168.5.2:91
-    root /var/www/secret-draw/public;
+    listen 91;                 # or 80/443
+    server_name _;
+    root /var/www/secretdraw/public;
     index index.php;
+    charset utf-8;
 
     rewrite ^/admin/events/(\d+)/export\.csv$ /admin/event-export.php?id=$1 last;
     rewrite ^/admin/events/(\d+)/([a-z-]+)$ /admin/event-$2.php?id=$1 last;
@@ -96,55 +86,20 @@ server {
 }
 ```
 
-### 5. App settings
+4. Enable it: `sudo ln -s /etc/nginx/sites-available/secret-draw /etc/nginx/sites-enabled/ && sudo nginx -t && sudo systemctl reload nginx`
+5. Create the database and admin: open `http://your-server:91/setup.php` (same as above), or run `sudo -u www-data php bin/init-db.php` and `sudo -u www-data php bin/create-admin.php`.
+6. Backups: `php bin/backup.php 14` daily from cron. Restore with `php bin/restore.php <file> --yes`.
 
-Nginx doesn't pass environment variables to PHP here, so the settings are hardcoded in `config/app.php`. Edit it before uploading:
+## Settings
 
-```php
-'env'    => 'development',               // plain HTTP; 'production' forces HTTPS
-'secret' => '<64 random hex chars>',     // php -r "echo bin2hex(random_bytes(32));"
-'url'    => 'http://192.168.5.2:91',     // no trailing slash
-```
+Order of precedence: environment variables, then `config/local.php` (written by `setup.php`; edit it by hand to change them).
 
-`url` is used for participant links, so it must be the address people open. With `development`, PHP errors show in the browser (they are also logged to `storage/logs/app.log`). Don't commit the file once it holds the secret.
-
-### 6. Enable the site and open the port
-
-```bash
-sudo ln -s /etc/nginx/sites-available/secret-draw /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo ufw allow 91/tcp
-```
-
-Then open http://192.168.5.2:91/admin/login from any device on the network.
-
-### 7. Create the database and admin
-
-```bash
-cd /var/www/secret-draw
-sudo -u www-data php bin/init-db.php
-sudo -u www-data php bin/create-admin.php
-```
-
-### 8. Smoke test
-
-Log in at `/admin/login`, create an event with two or more participants, generate assignments, open the event and try a participant link on another device. Check `storage/logs/app.log` if anything looks wrong.
-
-(`bin/check-deploy.php` is meant for production mode with HTTPS and will report failures in this setup.)
-
-### 9. Backups
-
-```bash
-php bin/backup.php 14      # keep the newest 14 in storage/backups/
-```
-
-Schedule it daily with cron, and copy `storage/backups/` off the server regularly:
-
-```bash
-(sudo crontab -l 2>/dev/null; echo "15 2 * * * sudo -u www-data php /var/www/secret-draw/bin/backup.php 14") | sudo crontab -
-```
-
-Restore (stop web traffic first): `php bin/restore.php storage/backups/<file>.sqlite --yes`
+| Key (env var) | Purpose |
+|---|---|
+| `env` (`APP_ENV`) | `production` hides errors and forces HTTPS; `development` shows errors and allows plain HTTP |
+| `url` (`APP_URL`) | Public base URL used for participant links, no trailing slash. Must be `https://` in production |
+| `secret` (`APP_SECRET`) | Salts the stored IP hashes |
+| `trust_proxy` (`TRUST_PROXY=1`) | Only behind a proxy/WAF that sets `X-Forwarded-Proto` and strips client copies |
 
 ## Notes
 

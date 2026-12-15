@@ -57,6 +57,11 @@ function db(): PDO
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
         ]);
         $pdo->exec('PRAGMA foreign_keys = ON'); // per-connection in SQLite
+        // Databases created before `colors` existed (live servers, restored backups) never re-run the schema.
+        $cols = $pdo->query('PRAGMA table_info(participants)')->fetchAll(PDO::FETCH_COLUMN, 1);
+        if ($cols && !in_array('colors', $cols, true)) {
+            $pdo->exec('ALTER TABLE participants ADD COLUMN colors TEXT');
+        }
     }
     return $pdo;
 }

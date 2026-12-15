@@ -4,6 +4,7 @@ declare(strict_types=1);
 const NAME_MAX = 100;
 const CODENAME_MAX = 50;
 const WISH_MAX = 100;
+const COLORS_MAX = 100;
 
 function participant_get(int $id): ?array
 {
@@ -18,7 +19,7 @@ function participant_get(int $id): ?array
  */
 function participants_for_event(int $eventId, string $q = '', string $status = ''): array
 {
-    $sql = "SELECT id, real_name, codename, drawn_at,
+    $sql = "SELECT id, real_name, codename, colors, drawn_at,
             (SELECT r.real_name || ' (' || r.codename || ')' FROM participants r WHERE r.id = participants.recipient_id) AS manito
             FROM participants WHERE event_id = ?";
     $args = [$eventId];
@@ -57,6 +58,7 @@ function participant_input(array $post): array
         'real_name' => is_string($post['real_name'] ?? null) ? trim($post['real_name']) : '',
         'codename'  => is_string($post['codename'] ?? null) ? trim($post['codename']) : '',
         'wishlist'  => $wish,
+        'colors'    => is_string($post['colors'] ?? null) ? trim($post['colors']) : '',
     ];
 }
 
@@ -80,6 +82,9 @@ function participant_errors(int $eventId, array $in, ?int $excludeId = null): ar
         if (mb_strlen($item) > WISH_MAX) {
             $errors[] = "Wishlist item $n must be " . WISH_MAX . ' characters or fewer.';
         }
+    }
+    if (mb_strlen($in['colors'] ?? '') > COLORS_MAX) {
+        $errors[] = 'Color must be ' . COLORS_MAX . ' characters or fewer.';
     }
     $st = db()->prepare('SELECT real_name, codename FROM participants WHERE event_id = ? AND id <> ?');
     $st->execute([$eventId, $excludeId ?? 0]);
@@ -120,8 +125,8 @@ function participant_create(int $eventId, array $in): array
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $pdo->prepare('INSERT INTO participants (event_id, real_name, codename, token_hash) VALUES (?, ?, ?, ?)')
-            ->execute([$eventId, $in['real_name'], $in['codename'], hash('sha256', $token)]);
+        $pdo->prepare('INSERT INTO participants (event_id, real_name, codename, colors, token_hash) VALUES (?, ?, ?, ?, ?)')
+            ->execute([$eventId, $in['real_name'], $in['codename'], $in['colors'] ?? '', hash('sha256', $token)]);
         $id = (int)$pdo->lastInsertId();
         save_wishlist($id, $in['wishlist']);
         $pdo->commit();
@@ -137,8 +142,8 @@ function participant_update(int $id, array $in): void
     $pdo = db();
     $pdo->beginTransaction();
     try {
-        $pdo->prepare('UPDATE participants SET real_name = ?, codename = ? WHERE id = ?')
-            ->execute([$in['real_name'], $in['codename'], $id]);
+        $pdo->prepare('UPDATE participants SET real_name = ?, codename = ?, colors = ? WHERE id = ?')
+            ->execute([$in['real_name'], $in['codename'], $in['colors'] ?? '', $id]);
         save_wishlist($id, $in['wishlist']);
         $pdo->commit();
     } catch (Throwable $e) {

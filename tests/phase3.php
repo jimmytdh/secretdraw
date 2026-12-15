@@ -45,6 +45,10 @@ check('own record excluded from duplicate check on edit', participant_errors($ei
 participant_update($pid, participant_input(['real_name' => 'Ana', 'codename' => 'Panda', 'wishlist' => [2 => 'Pen']]));
 check('update replaces wishlist', participants_for_event($eid)[0]['wishlist'] === [2 => 'Pen']);
 
+participant_update($pid, participant_input(['real_name' => 'Ana', 'codename' => 'Panda', 'colors' => ' Blue ']));
+check('colors saved trimmed', participants_for_event($eid)[0]['colors'] === 'Blue');
+check('overlong colors flagged', participant_errors($eid, participant_input(['real_name' => 'q', 'codename' => 'q', 'wishlist' => [1 => 'a', 2 => 'b'], 'colors' => str_repeat('x', 101)])) === ['Color must be 100 characters or fewer.']);
+
 $old = $row['token_hash'];
 $new = participant_regenerate_token($pid);
 check('regenerate replaces hash (old token dead)', participant_get($pid)['token_hash'] === hash('sha256', $new) && participant_get($pid)['token_hash'] !== $old);

@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS participants (
     event_id INTEGER NOT NULL,
     real_name TEXT NOT NULL,
     codename TEXT NOT NULL,
+    colors TEXT,
     token_hash TEXT UNIQUE,
     recipient_id INTEGER,
     drawn_at DATETIME,

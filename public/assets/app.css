@@ -185,6 +185,7 @@ body.draw::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:
 .tag-name{font:700 clamp(2.6rem,12vw,3.4rem)/1 var(--hand);margin:.35rem 0 .2rem;word-break:break-word}
 .tag-rule{width:46%;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:.7rem 0}
 .tag-event{font-size:.82rem;color:var(--slate);margin:0}
+.tag-colors{margin-top:.8rem;padding:.5rem .9rem;border:2px dotted var(--ribbon-d);border-radius:10px;font:700 1.45rem/1.2 var(--hand);color:var(--ribbon-d);max-width:100%;overflow-wrap:anywhere}
 .seal{margin-top:auto;width:62px;height:62px;animation:pulse 3.2s ease-in-out infinite}
 .recipient-name{font:700 clamp(2.4rem,11vw,3.1rem)/1.02 var(--hand);margin:.25rem 0 0;color:var(--ribbon-d);word-break:break-word}
 .wish-tag{list-style:none;margin:.2rem 0 0;padding:0;font:700 1.55rem/1.2 var(--hand);text-align:left;width:100%}
@@ -238,4 +239,5 @@ body.draw.opening .swing{animation:shake .5s ease-in-out}
   .nav{gap:0}.nav a{padding:.4rem .55rem;font-size:.85rem}
 }
 .who .btn-row{margin-top:.6rem}.who .btn-row .btn{font-size:.8rem}
+.who .btn-row .pill{align-self:center;white-space:normal;overflow-wrap:anywhere}
 .who>.manito{display:block;margin-top:.15rem}.who .manito b{color:var(--ink);font-weight:600}

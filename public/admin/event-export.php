@@ -22,10 +22,10 @@ audit('csv_export', $id, null, $type);
 $file = "event-$id-$type.csv";
 if ($type === 'participants') {
     $rows = array_map(fn($p) => [
-        $p['real_name'], $p['codename'], $p['wishlist'][1] ?? '', $p['wishlist'][2] ?? '', $p['wishlist'][3] ?? '',
+        $p['real_name'], $p['codename'], $p['wishlist'][1] ?? '', $p['wishlist'][2] ?? '', $p['wishlist'][3] ?? '', $p['colors'] ?? '',
         $p['drawn_at'] ? 'Revealed' : 'Waiting', $p['drawn_at'] ?? '', link_status($event['status'], $p['drawn_at']),
     ], participants_for_event($id));
-    csv_send($file, ['Real name', 'Codename', 'Wishlist 1', 'Wishlist 2', 'Wishlist 3', 'Reveal status', 'Revealed at (UTC)', 'Link status'], $rows);
+    csv_send($file, ['Real name', 'Codename', 'Wishlist 1', 'Wishlist 2', 'Wishlist 3', 'Color', 'Reveal status', 'Revealed at (UTC)', 'Link status'], $rows);
 }
 $rows = array_map(fn($r) => [
     $r['giver_real_name'], $r['giver_codename'], $r['recipient_real_name'], $r['recipient_codename'],

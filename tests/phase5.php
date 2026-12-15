@@ -17,7 +17,7 @@ function seed(string $status): array
     $eid = event_create(['name' => "E$status", 'description' => '']);
     $t = [];
     foreach (['A', 'B', 'C'] as $c) {
-        [$id, $t[$c]] = participant_create($eid, ['real_name' => "Real$c", 'codename' => $c, 'wishlist' => [1 => "$c-1", 2 => "$c-2", 3 => "$c-3"]]);
+        [$id, $t[$c]] = participant_create($eid, ['real_name' => "Real$c", 'codename' => $c, 'wishlist' => [1 => "$c-1", 2 => "$c-2", 3 => "$c-3"], 'colors' => "$c-color"]);
     }
     assignment_finalize($eid);
     if ($status !== 'finalized') { event_open($eid); }
@@ -45,7 +45,8 @@ check('assignment unchanged by reveals', db()->query("SELECT recipient_id FROM p
 $res = draw_result((int)$a['id']);
 $recCode = db()->query("SELECT codename FROM participants WHERE id=$rec1")->fetchColumn();
 check('result is the assigned recipient with their own wishlist', $res['codename'] === $recCode && count($res['wishlist']) === 3 && str_starts_with($res['wishlist'][2], $recCode));
-check('result exposes only codename + wishlist', array_keys($res) === ['codename', 'wishlist']);
+check('result has the recipient\'s colors', $res['colors'] === "$recCode-color");
+check('result exposes only codename, colors + wishlist', array_keys($res) === ['codename', 'colors', 'wishlist']);
 
 [, $f] = seed('finalized');
 draw_reveal((int)draw_lookup($f['A'])['id']);

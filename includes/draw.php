@@ -52,10 +52,10 @@ function draw_reveal(int $participantId): void
     });
 }
 
-/** The giver's fixed recipient: codename + wishlist (position => item). Null if missing or inconsistent. */
+/** The giver's fixed recipient: codename, colors + wishlist (position => item). Null if missing or inconsistent. */
 function draw_result(int $participantId): ?array
 {
-    $st = db()->prepare('SELECT r.id, r.codename FROM participants g
+    $st = db()->prepare('SELECT r.id, r.codename, r.colors FROM participants g
                          JOIN participants r ON r.id = g.recipient_id AND r.event_id = g.event_id
                          WHERE g.id = ?');
     $st->execute([$participantId]);
@@ -66,5 +66,5 @@ function draw_result(int $participantId): ?array
     }
     $w = db()->prepare('SELECT item_number, item_name FROM wishlists WHERE participant_id = ? ORDER BY item_number');
     $w->execute([$r['id']]);
-    return ['codename' => $r['codename'], 'wishlist' => $w->fetchAll(PDO::FETCH_KEY_PAIR)];
+    return ['codename' => $r['codename'], 'colors' => (string)$r['colors'], 'wishlist' => $w->fetchAll(PDO::FETCH_KEY_PAIR)];
 }

@@ -13,7 +13,7 @@ $status = $event['status'];
 $isDraft = $status === 'draft';
 
 $errors = [];
-$old = ['real_name' => '', 'codename' => '', 'wishlist' => []];
+$old = ['real_name' => '', 'codename' => '', 'wishlist' => [], 'colors' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     admin_post();
     if (!$isDraft) {
@@ -93,6 +93,7 @@ require __DIR__ . '/../../includes/header.php';
                 <form method="post" action="/admin/participants/<?= $pid ?>/regenerate-token" data-confirm="The old link will stop working straight away. You'll get a new one to send to <?= e($p['real_name']) ?>." data-confirm-title="Make a new link?" data-confirm-ok="Make new link">
                   <?= csrf_field() ?><button class="btn btn-quiet btn-sm">New link</button></form>
               <?php endif; ?>
+              <?php if (($p['colors'] ?? '') !== ''): ?><span class="pill">Color: <?= e($p['colors']) ?></span><?php endif; ?>
             </div>
             <?php if ($isDraft): ?>
             <dialog class="dialog" id="edit<?= $pid ?>" aria-labelledby="edit<?= $pid ?>-t">
@@ -107,6 +108,7 @@ require __DIR__ . '/../../includes/header.php';
                   <?php foreach ([1, 2, 3] as $n): ?>
                     <label class="field"><span>Wishlist item <?= $n ?></span><input name="wishlist[<?= $n ?>]" maxlength="100"<?= $n <= 2 ? ' required' : '' ?> value="<?= e($p['wishlist'][$n] ?? '') ?>"></label>
                   <?php endforeach; ?>
+                  <label class="field"><span>Color</span><input name="colors" maxlength="100" value="<?= e($p['colors']) ?>"></label>
                 </div>
                 <div class="dialog-foot">
                   <button type="button" class="btn btn-quiet" data-dialog-close>Cancel</button>
@@ -140,6 +142,7 @@ require __DIR__ . '/../../includes/header.php';
       <?php foreach ([1, 2, 3] as $n): ?>
         <label class="field"><span>Wishlist item <?= $n ?></span><input name="wishlist[<?= $n ?>]" maxlength="100"<?= $n <= 2 ? ' required' : '' ?> value="<?= e($old['wishlist'][$n] ?? '') ?>"></label>
       <?php endforeach; ?>
+      <label class="field"><span>Color</span><input name="colors" maxlength="100" value="<?= e($old['colors']) ?>"></label>
       <button class="btn btn-block">Add participant</button>
     </form>
     <?php if ($totalPeople >= 2): ?>

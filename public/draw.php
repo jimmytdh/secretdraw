@@ -70,6 +70,7 @@ require __DIR__ . '/../includes/header.php';
           <?php if ($result['wishlist']): ?>
             <ol class="wish-tag"><?php foreach ($result['wishlist'] as $n => $item): ?><li><b><?= (int)$n ?></b><span><?= e($item) ?></span></li><?php endforeach; ?></ol>
           <?php else: ?><p class="tag-event">No wishlist items.</p><?php endif; ?>
+          <?php if ($result['colors'] !== ''): ?><p class="tag-event tag-colors">Color: <?= e($result['colors']) ?></p><?php endif; ?>
           <p class="tag-foot">Keep it secret. This link shows the same tag every time.</p>
         </section>
         <?php endif; ?>
